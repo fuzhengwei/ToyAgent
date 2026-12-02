@@ -87,6 +87,10 @@ public final class MockChatModel implements ChatModel {
         if ("step20".equals(scenario) && tools != null && !tools.isEmpty()) {
             return mockApprovalToolCall(messages);
         }
+        // step24：查人/发短信由模型发起结构化 tool_calls，宿主钩子管线加工后的输出以 role=tool 回填
+        if ("step24".equals(scenario) && tools != null && !tools.isEmpty()) {
+            return mockHooksToolCall(messages);
+        }
         // step21：模型发起 shell_execute，宿主四层沙箱校验，verdict（放行/拦截）以 role=tool 回填
         if ("step21".equals(scenario) && tools != null && !tools.isEmpty()) {
             return mockSandboxToolCall(messages);
@@ -667,7 +671,7 @@ public final class MockChatModel implements ChatModel {
 
     // ------------------------------------------------------------- step24 钩子体系
 
-    /** 钩子讲解员：工具调用走宿主直连路由（查询：/发送：/钩子：），模型只负责讲解引导。 */
+    /** 钩子讲解员兜底（无工具清单的纯文本路径）：讲解钩子概念并引导试用。 */
     private String mockHooks(String all, String last, String system) {
         if (last.contains("执行结果")) {
             String fact = extractAfter(last, "执行结果");
@@ -675,10 +679,52 @@ public final class MockChatModel implements ChatModel {
         }
         return Json.write(Map.of("final",
                 "本场景的钩子挂在工具调用的 before / after 生命周期上。试试：\n"
-                        + "·「查询：张三」—— after 脱敏钩子把手机号/邮箱打码\n"
-                        + "·「发送：给 13812345678 发 密码是123456」—— before 风控钩子直接拦截\n"
-                        + "·「钩子：关」再「查询：张三」—— 摘掉钩子看明文，对比出钩子的价值\n"
-                        + "·「审计日志」—— before 审计钩子记下的每一次调用"));
+                        + "·「查一下张三的资料」—— after 脱敏钩子把手机号/邮箱打码\n"
+                        + "·「给 13812345678 发短信：密码是123456」—— before 风控钩子直接拦截\n"
+                        + "·「钩子：关」再「查一下张三的资料」—— 摘掉钩子看明文，对比出钩子的价值\n"
+                        + "·「审计日志」—— before 审计钩子记下的每一次调用（落库已脱敏）"));
+    }
+
+    /**
+     * 标准 Function Calling 剧本：查用户资料 / 发短信由模型发起 tool_calls，
+     * 钩子管线（before 拦截 · after 脱敏）加工后的最终输出以 role=tool 回填后收敛作答。
+     */
+    private ChatResponse mockHooksToolCall(List<Message> messages) {
+        Message last = messages.get(messages.size() - 1);
+        if ("tool".equals(last.role())) {
+            String c = last.content();
+            if (c.contains("拦截")) {
+                return new ChatResponse("这次调用被钩子拦截了：" + clip(c)
+                        + " —— 钩子在不改工具代码的前提下拦下了这次动作，拦截文案作为工具结果回灌给我。"
+                        + "可以输入「钩子：关」再发一次同样的话，对比钩子摘掉后的明文裸奔。", List.of());
+            }
+            return new ChatResponse("工具已执行，这是钩子管线（after 脱敏）加工后回填给我的结果：" + clip(c)
+                    + " 注意手机号/邮箱已打码 —— 我能看到的只有脱敏后的版本，脱敏钩子连模型一起管住了。", List.of());
+        }
+        String lastUser = lastUserText(messages);
+        if (lastUser.contains("发送") || lastUser.contains("短信") || lastUser.contains("密码") || lastUser.contains("验证码")) {
+            Matcher m = Pattern.compile("1[3-9]\\d{9}").matcher(lastUser);
+            String phone = m.find() ? m.group() : "13800000000";
+            return new ChatResponse("", List.of(new ToolCall("mock-call-1", "send_sms",
+                    Json.write(Map.of("phone", phone, "message", lastUser)))));
+        }
+        if (lastUser.contains("查") || lastUser.contains("张三") || lastUser.contains("资料")
+                || lastUser.contains("信息") || lastUser.contains("用户")) {
+            return new ChatResponse("", List.of(new ToolCall("mock-call-1", "query_user",
+                    Json.write(Map.of("name", extractPersonName(lastUser))))));
+        }
+        return new ChatResponse("本场景的钩子挂在工具调用的 before / after 生命周期上。试试：\n"
+                + "·「查一下张三的资料」—— after 脱敏钩子把手机号/邮箱打码\n"
+                + "·「给 13812345678 发短信：密码是123456」—— before 风控钩子直接拦截\n"
+                + "·「钩子：关」再「查一下张三的资料」—— 摘掉钩子看明文，对比出钩子的价值\n"
+                + "·「审计日志」—— before 审计钩子记下的每一次调用（落库已脱敏）", List.of());
+    }
+
+    /** 从自然语言输入里粗提取人名（Mock 教学用）：去掉常见动词/名词后取剩余部分。 */
+    private static String extractPersonName(String text) {
+        String t = text.replaceAll("帮我|请|麻烦|查询|查一下|查查|一下|用户|资料|信息|记录", "").trim();
+        if (t.endsWith("的")) t = t.substring(0, t.length() - 1);
+        return t.isEmpty() ? "张三" : t;
     }
 
     // ------------------------------------------------------------- step14 A2A 协作
