@@ -47,11 +47,9 @@ public final class MockChatModel implements ChatModel {
             case "step21" -> mockSandbox(last);
             case "step22" -> mockEvent(all, last);
             case "step23" -> mockPlugin(all, last);
-            case "step25" -> mockCli(all, last, system);
             case "step13" -> mockSubagent(all, last, system);
             case "step24" -> mockHooks(all, last, system);
             case "step14" -> mockA2a(all, last, system);
-            case "step26" -> mockSchedule(all, last, system);
             default -> "（Mock 模型）收到：" + last;
         };
     }
@@ -94,6 +92,14 @@ public final class MockChatModel implements ChatModel {
         // step21：模型发起 shell_execute，宿主四层沙箱校验，verdict（放行/拦截）以 role=tool 回填
         if ("step21".equals(scenario) && tools != null && !tools.isEmpty()) {
             return mockSandboxToolCall(messages);
+        }
+        // step25：CLI 智能体以标准 Function Calling 发起 run_command，命令输出以 role=tool 回填后收尾
+        if ("step25".equals(scenario) && tools != null && !tools.isEmpty()) {
+            return mockCliToolCall(messages);
+        }
+        // step26：定时工具以标准 Function Calling 发起 schedule_task 等，宿主执行结果以 role=tool 回填
+        if ("step26".equals(scenario) && tools != null && !tools.isEmpty()) {
+            return mockScheduleToolCall(messages);
         }
         if (("step04".equals(scenario) || "step15".equals(scenario) || "step16".equals(scenario)
                 || "step17".equals(scenario) || "step18".equals(scenario) || registryScenario)
@@ -613,23 +619,32 @@ public final class MockChatModel implements ChatModel {
 
     // ------------------------------------------------------------- step25 CLI 智能体
 
-    /** CLI 剧本：命令类输入返回 run_command 决策；其余兜底引导。 */
-    private String mockCli(String all, String last, String system) {
-        if (last.contains("执行结果")) {
-            String fact = extractAfter(last, "执行结果");
-            return "命令结果：" + (fact.isBlank() ? clip(last) : clip(fact))
-                    + " —— run_command 在受限工作区执行，Step21 的四层防御全程护航。";
+    /** CLI 剧本（标准 Function Calling）：按语义发起 run_command；命令输出回填后汇总收尾。 */
+    private ChatResponse mockCliToolCall(List<Message> messages) {
+        Message last = messages.get(messages.size() - 1);
+        if ("tool".equals(last.role())) {
+            String out = last.content() == null ? "" : last.content().trim();
+            return new ChatResponse(
+                    "命令已在受限工作区 sandbox/step25 执行，输出：" + (out.isBlank() ? "（无输出）" : clip(out))
+                            + " —— run_command 走标准 Function Calling，Step21 的四层防御全程护航。",
+                    List.of());
         }
-        if (last.contains("列出") || last.contains("文件") || last.contains("目录") || last.contains("ls")) {
-            return Json.write(Map.of("tool", "run_command", "arguments", Map.of("command", "ls")));
+        String lastUser = lastUserText(messages);
+        if (lastUser.contains("列出") || lastUser.contains("文件") || lastUser.contains("目录") || lastUser.contains("ls")) {
+            return new ChatResponse("", List.of(new ToolCall("mock-cli-1", "run_command",
+                    Json.write(Map.of("command", "ls")))));
         }
-        if (last.contains("几点") || last.contains("时间") || last.contains("日期")) {
-            return Json.write(Map.of("tool", "run_command", "arguments", Map.of("command", "date")));
+        if (lastUser.contains("几点") || lastUser.contains("时间") || lastUser.contains("日期")) {
+            return new ChatResponse("", List.of(new ToolCall("mock-cli-2", "run_command",
+                    Json.write(Map.of("command", "date")))));
         }
-        if (last.contains("hello")) {
-            return Json.write(Map.of("tool", "run_command", "arguments", Map.of("command", "cat hello.txt")));
+        if (lastUser.contains("hello")) {
+            return new ChatResponse("", List.of(new ToolCall("mock-cli-3", "run_command",
+                    Json.write(Map.of("command", "cat hello.txt")))));
         }
-        return "我是终端里的 CLI 智能体。试试「运行：ls」，或让我「列出工作区文件」—— 命令都在 sandbox/step25 里执行，危险命令会被四层防御拦截。";
+        return new ChatResponse(
+                "我是终端里的 CLI 智能体。试试「运行：ls」，或让我「列出工作区文件」—— 命令都在 sandbox/step25 里执行，危险命令会被四层防御拦截。",
+                List.of());
     }
 
     // ------------------------------------------------------------- step13 子代理
@@ -789,17 +804,42 @@ public final class MockChatModel implements ChatModel {
     // ------------------------------------------------------------- step26 定时工具
 
     /** 定时讲解员：调度走宿主直连路由（定时：/循环：/任务列表/取消：），模型只负责讲解引导。 */
-    private String mockSchedule(String all, String last, String system) {
-        if (last.contains("执行结果")) {
-            String fact = extractAfter(last, "执行结果");
-            return "定时任务说明：" + (fact.isBlank() ? clip(last) : clip(fact));
+    // ------------------------------------------------------------- step26 定时工具
+
+    /** 定时工具剧本（标准 Function Calling）：按语义发起调度四工具；宿主执行结果回填后汇总收尾。 */
+    private ChatResponse mockScheduleToolCall(List<Message> messages) {
+        Message last = messages.get(messages.size() - 1);
+        if ("tool".equals(last.role())) {
+            String out = last.content() == null ? "" : last.content().trim();
+            return new ChatResponse(
+                    "调度结果：" + (out.isBlank() ? "（无输出）" : clip(out))
+                            + " —— 定时工具走标准 Function Calling，触发结果已落盘事件日志 events/step26-tasks.jsonl。",
+                    List.of());
         }
-        return Json.write(Map.of("final",
-                "本场景给工具装上了时间维度。试试：\n"
-                        + "·「定时：5秒 提醒我喝水」—— 一次性调度，拿 job_id\n"
-                        + "·「任务列表」—— 看 pending / 已触发次数\n"
-                        + "·「循环：每10秒 报一次时」—— 周期任务\n"
-                        + "·「取消：job-1」「完成了什么」—— 管理与回看（触发结果落盘 events/step26-tasks.jsonl）"));
+        String lastUser = lastUserText(messages);
+        if (lastUser.contains("循环") || lastUser.contains("报时") || lastUser.contains("巡检")) {
+            return new ChatResponse("", List.of(new ToolCall("mock-sched-1", "schedule_task",
+                    Json.write(Map.of("type", "recurring", "interval_seconds", 10, "content", "报一次时")))));
+        }
+        if (lastUser.contains("提醒") || lastUser.contains("定时") || lastUser.contains("之后")
+                || lastUser.contains("以后") || lastUser.contains("秒") || lastUser.contains("分钟")) {
+            return new ChatResponse("", List.of(new ToolCall("mock-sched-2", "schedule_task",
+                    Json.write(Map.of("type", "once", "delay_seconds", 5, "content", "提醒我喝水")))));
+        }
+        if (lastUser.contains("列表") || lastUser.contains("任务")) {
+            return new ChatResponse("", List.of(new ToolCall("mock-sched-3", "list_tasks", "{}")));
+        }
+        if (lastUser.contains("取消")) {
+            return new ChatResponse("", List.of(new ToolCall("mock-sched-4", "cancel_task",
+                    Json.write(Map.of("job_id", "job-1")))));
+        }
+        if (lastUser.contains("完成") || lastUser.contains("触发")) {
+            return new ChatResponse("", List.of(new ToolCall("mock-sched-5", "report_fired", "{}")));
+        }
+        return new ChatResponse(
+                "本场景给工具装上了时间维度，调度四工具（schedule_task / list_tasks / cancel_task / "
+                        + "report_fired）都是我可自主调用的。试试「定时：5秒 提醒我喝水」，或直接说「5秒后提醒我喝水」。",
+                List.of());
     }
 
     // ------------------------------------------------------------- 工具方法
