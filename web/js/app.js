@@ -456,7 +456,7 @@
     articleBody.innerHTML =
       "<h1>" + article.title + "</h1>" +
       '<p class="lede">' + article.lede + "</p>" +
-      chips + article.html;
+      renderVideoEmbed(id) + chips + article.html;
     articleBody.dataset.step = id;
     renderCodeBlocks(articleBody);
     articleBody.scrollTop = 0;

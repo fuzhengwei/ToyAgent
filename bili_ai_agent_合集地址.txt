@@ -1,0 +1,79 @@
+合集：《古法编程，学习 AI Agent 开发》（UP主：小傅哥の码场，共 26 节）
+
+第1节：整体介绍和工程搭建
+https://www.bilibili.com/video/BV1CNHL66Ekk
+
+第2节：提示词工程
+https://www.bilibili.com/video/BV1efHF6EENo
+
+第3节：ReAct 循环，智能体的灵魂
+https://www.bilibili.com/video/BV1BWxG6vEyW
+
+第4节：工具调用 function call（ReAct）
+https://www.bilibili.com/video/BV1dHso6DEPQ
+
+第5节：上下文记忆
+https://www.bilibili.com/video/BV1DMxN6YEKn
+
+第6节：意图路由（+Jev），分类决策
+https://www.bilibili.com/video/BV1cPx461EtX
+
+第7节：RAG 知识库，检索增强
+https://www.bilibili.com/video/BV1y14A6pEiU
+
+第8节：llm-wiki 知识图谱（3d图展示）
+https://www.bilibili.com/video/BV1n1xm6MEbv
+
+第9节：MCP 协议（模型上下文是怎么通过 MCP 与服务交互的）
+https://www.bilibili.com/video/BV1ABxf6kEZz
+
+第10节：Skills 技能（扒开 Codex、Workbuddy 传输日志，分析 Skills 技能）
+https://www.bilibili.com/video/BV1iq4e6FEex
+
+第11节：ToolRegistry 注册表（邪修，拿网关日志，分析 Workbuddy、Codex 谁牛逼）
+https://www.bilibili.com/video/BV18BW86wECe
+
+第12节：多智能体协作「规划-研究-写作-审查流水线」
+https://www.bilibili.com/video/BV1bSWV6SEQe
+
+第13节：子代理，主代理动态工具派遣
+https://www.bilibili.com/video/BV1tLWS6UEVh
+
+第14节：A2A 协议，Agent Card 名片发现 + task_id 信封，跨代理标准化协作（常用于数字人开发）
+https://www.bilibili.com/video/BV1KhWY6eEAZ
+
+第15节：Agent Loop 运行时：模型聪明，运行时可靠
+https://www.bilibili.com/video/BV1tXsM6KEgn
+
+第16节：WorkflowAgent 工作流状态机，另外一种图结构思想的智能体
+https://www.bilibili.com/video/BV1SGsy6uE9H
+
+第17节：ReAct 运行时，上下文裁剪（对照 Claude Code、Codex 官网）+ turn/step 循环
+https://www.bilibili.com/video/BV1gvss6XEXE
+
+第18节：全流程智能体，把 17 块积木拼成一台机器；守卫 → 记忆 → ReAct 循环 → 工具 → 保险丝！
+https://www.bilibili.com/video/BV1zEsi6AEK1
+
+第19节：人工介入：ask_user_question，把人变成可等待的工具！
+https://www.bilibili.com/video/BV1mhydzvEU3
+
+第20节：审批门禁：高危操作先过人。模型可以决定「做什么」，但「能不能做」要过权限矩阵
+https://www.bilibili.com/video/BV1Gb1FzpEfD
+
+第21节：沙箱设计，ClaudeCode 同类思想
+https://www.bilibili.com/video/BV1Njy1zNE2p
+
+第22节：事件溯源，根据写入日志做回放投影（Workbuddy 为啥越用越大）
+https://www.bilibili.com/video/BV1HX1pzNEBt
+
+第23节：插件机制：让能力即插即拔
+https://www.bilibili.com/video/BV13G1dzrETb
+
+第24节：Hooks 钩子：挂上去就生效的能力拦截点
+https://www.bilibili.com/video/BV18K16z8EoC
+
+第25节：CLI 智能体：把骨架装进终端
+https://www.bilibili.com/video/BV191kvz2E5c
+
+第26节：定时工具，给智能体装上时间维度
+https://www.bilibili.com/video/BV1LykvzEEPv

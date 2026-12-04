@@ -2237,3 +2237,112 @@ body.resizing iframe, body.resizing textarea { pointer-events: none; }
   .desk, .cube .core { transition: none; }
   .king .k-fig { animation: none; }
 }
+
+/* ==================== 配套视频嵌入卡片（右侧文章标题下方） ==================== */
+.video-embed {
+    margin: 0 0 18px;
+    border: 1px solid var(--accent-border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--bg);
+}
+
+.video-embed-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--accent-soft);
+    border-bottom: 1px solid var(--accent-border);
+}
+
+.video-embed-tag {
+    flex-shrink: 0;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--accent-hover);
+    background: var(--bg);
+    border: 1px solid var(--accent-border);
+    border-radius: 999px;
+    padding: 2px 9px;
+    white-space: nowrap;
+}
+
+.video-embed-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 12.5px;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.video-embed-link {
+    flex-shrink: 0;
+    font-size: 11.5px;
+    color: var(--accent);
+    text-decoration: none;
+    white-space: nowrap;
+}
+.video-embed-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+.video-frame {
+    position: relative;
+    padding-top: 56.25%;   /* 16:9 */
+    background: #14100c;
+}
+
+.video-frame iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+}
+
+/* 未加载时的封面占位（点击后替换为 iframe，避免无谓的播放器请求） */
+.video-embed-poster {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    border: 0;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background:
+        radial-gradient(ellipse at 30% 20%, rgba(154, 74, 30, .35), transparent 60%),
+        linear-gradient(160deg, #1d1710, #14100c);
+    color: #f2ede4;
+    font-family: inherit;
+}
+
+.video-embed-play {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    padding-left: 4px;
+    background: var(--accent, #9a4a1e);
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.video-embed-poster:hover .video-embed-play {
+    transform: scale(1.12);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .55);
+}
+
+.video-embed-hint {
+    font-size: 11.5px;
+    letter-spacing: .04em;
+    color: rgba(242, 237, 228, .72);
+}
