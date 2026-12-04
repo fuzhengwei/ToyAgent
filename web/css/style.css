@@ -2346,3 +2346,32 @@ body.resizing iframe, body.resizing textarea { pointer-events: none; }
     letter-spacing: .04em;
     color: rgba(242, 237, 228, .72);
 }
+
+/* ==================== 进阶学习 ToyHarness 入口（偏红色显眼） ==================== */
+.harness-row { margin-top: 6px !important; }
+
+.harness-row .harness-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-left: 2px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #d63031;
+    background: rgba(214, 48, 49, .09);
+    border: 1px solid rgba(214, 48, 49, .35);
+    text-decoration: none;
+    transition: background .15s ease, transform .15s ease, box-shadow .15s ease;
+}
+
+.harness-row .harness-link b { color: inherit; }
+
+.harness-row .harness-link:hover {
+    color: #b71c1c;
+    background: rgba(214, 48, 49, .18);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 10px rgba(214, 48, 49, .25);
+    text-decoration: none;
+}
